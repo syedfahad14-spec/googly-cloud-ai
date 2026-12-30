@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GOOGLY AI</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#050b18;color:#eaf5ff;font:16px system-ui,Arial}
+main{max-width:850px;margin:auto;padding:22px}.brand{color:#57c7ff;font-size:28px;font-weight:800;letter-spacing:3px}
+.sub{color:#91a9c5;margin:4px 0 20px}.panel{border:1px solid #16466c;border-radius:18px;padding:16px;background:#09182b;box-shadow:0 0 24px #007bff20}
+#chat{height:52vh;min-height:280px;overflow:auto;padding:8px}.msg{padding:12px 14px;margin:10px 0;border-radius:14px;white-space:pre-wrap;line-height:1.45}.user{background:#123b61;margin-left:12%}.ai{background:#102235;margin-right:8%}
+.controls{display:flex;gap:8px;margin-top:12px}.controls input{flex:1;min-width:0;background:#071322;color:white;border:1px solid #275475;border-radius:12px;padding:13px}
+button{background:#087dc2;color:white;border:0;border-radius:12px;padding:12px 15px;font-weight:700}button:disabled{opacity:.5}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.tools button{background:#12304b}.hint{font-size:12px;color:#91a9c5;margin-top:12px}
+</style></head>
+<body><main><div class="brand">◉ GOOGLY AI</div><div class="sub">Your cloud assistant • Iron interface</div>
+<section class="panel"><div id="chat"><div class="msg ai">Hello! Main GOOGLY AI hoon. Apna sawaal likho ya mic se bolo.</div></div>
+<div class="controls"><input id="prompt" placeholder="Ask GOOGLY anything…" autocomplete="off"><button id="send">Send</button></div>
+<div class="tools"><button id="mic">🎙 Voice input</button><button id="speak">🔊 Read last answer</button><label><input id="image" type="file" accept="image/*" hidden><button type="button" onclick="document.getElementById('image').click()">📷 Add image</button></label></div>
+<div class="hint">Prototype note: voice features depend on browser support. Keep your API key on the server; never paste it into this page.</div></section></main>
+<script>
+const chat=document.getElementById('chat'), promptBox=document.getElementById('prompt');let lastAnswer='';
+function add(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+async function send(){const q=promptBox.value.trim();if(!q)return;promptBox.value='';add(q,'user');document.getElementById('send').disabled=true;
+try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q})});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');lastAnswer=data.reply||'No response';add(lastAnswer,'ai')}
+catch(e){add('GOOGLY server se connect nahi ho paaya: '+e.message,'ai')}finally{document.getElementById('send').disabled=false}}
+document.getElementById('send').onclick=send;promptBox.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+document.getElementById('speak').onclick=()=>{if(lastAnswer&&'speechSynthesis'in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(lastAnswer))}};
+document.getElementById('mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){add('Is browser mein voice input supported nahi hai.','ai');return}const rec=new SR();rec.lang='hi-IN';rec.onresult=e=>{promptBox.value=e.results[0][0].transcript};rec.start()};
+document.getElementById('image').onchange=async e=>{const f=e.target.files[0];if(!f)return;add('Image selected: '+f.name,'user');add('Image recognition ko backend/API setup ke baad enable kiya ja sakta hai.','ai')};
+</script></body></html>
